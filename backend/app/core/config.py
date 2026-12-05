@@ -7,13 +7,16 @@ try:
 except Exception:  # pragma: no cover - keeps deterministic core tests light
     from pydantic import BaseModel as BaseSettings
 
+DEFAULT_JWT_SECRET = "change-me-in-production"
+INSECURE_JWT_SECRETS = {DEFAULT_JWT_SECRET, "change-me-for-local-demo-only", "changeme", "demo"}
+
 
 class Settings(BaseSettings):
     app_name: str = "WorkflowOps AI"
     environment: str = "local"
     database_url: str = "sqlite:///./workflowops.db"
     redis_url: str = "redis://localhost:6379/0"
-    jwt_secret: str = Field(default="change-me-in-production")
+    jwt_secret: str = Field(default=DEFAULT_JWT_SECRET)
     jwt_expire_minutes: int = 1440
     llm_provider: str = "mock"
     openai_api_key: str | None = None
@@ -29,6 +32,19 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         extra = "ignore"
+
+    def validate_runtime_security(self) -> None:
+        """Fail closed instead of starting production with demo credentials or mock AI."""
+        if self.environment.lower() not in {"production", "prod"}:
+            return
+        if self.jwt_secret in INSECURE_JWT_SECRETS or len(self.jwt_secret) < 32:
+            raise ValueError("production requires a unique JWT secret of at least 32 characters.")
+        if self.demo_mode:
+            raise ValueError("production requires demo_mode=false.")
+        if self.llm_provider.lower() == "mock":
+            raise ValueError("production requires a configured non-mock llm_provider.")
+        if not 1 <= self.jwt_expire_minutes <= 60:
+            raise ValueError("production JWT expiry must be between 1 and 60 minutes.")
 
 
 @lru_cache

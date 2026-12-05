@@ -1,5 +1,7 @@
 # Security Model
 
+Production startup fails closed on demo JWT secrets, demo mode, mock LLM configuration, and access-token lifetimes longer than 60 minutes. The local deterministic provider is workflow-plumbing evidence only, not a claim of production model execution.
+
 Implemented controls:
 
 - JWT-style authentication with expiry.

@@ -75,6 +75,11 @@ non-simulation run stops at `waiting_approval`; the separate connector preview
 records `dry_run: true` and `executed: false`. This is not live payment,
 production LLM, or workflow-accuracy evidence.
 
+Production mode refuses to start with demo credentials, `demo_mode=true`, the
+mock provider, or access-token lifetimes above 60 minutes. A real provider and
+its credentials must be configured separately; the bundled OpenAI/Ollama
+adapters remain explicit integration boundaries.
+
 ## Architecture
 
 ```mermaid

@@ -8,7 +8,7 @@ from app.core.logging import configure_logging
 from app.db.session import SessionLocal, has_tables, init_db
 from app.db.seed import seed_database
 from app.api.routes import approvals, audit_logs, auth, connectors, dashboard, demo, documents, health, policies, queue, reliability, reports, workflow_builder, workflow_runs, workflow_templates
-settings=get_settings(); configure_logging()
+settings=get_settings(); settings.validate_runtime_security(); configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
