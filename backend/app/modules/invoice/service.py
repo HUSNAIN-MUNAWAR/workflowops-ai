@@ -4,7 +4,8 @@ import csv
 import json
 from pathlib import Path
 from typing import Any
-from app.llm.mock_provider import MockLLMProvider
+from app.llm import get_configured_provider
+from app.llm.base import LLMProvider
 
 REQUIRED_INVOICE_FIELDS = ["vendor_name", "invoice_number", "amount", "currency", "due_date"]
 
@@ -14,8 +15,8 @@ def load_vendor_master(path: str | Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def parse_invoice_text(text: str, provider: MockLLMProvider | None = None) -> dict[str, Any]:
-    provider = provider or MockLLMProvider()
+def parse_invoice_text(text: str, provider: LLMProvider | None = None) -> dict[str, Any]:
+    provider = provider or get_configured_provider()
     extracted = provider.complete("invoice_extraction", text).data
     missing = [field for field in REQUIRED_INVOICE_FIELDS if not extracted.get(field)]
     extracted["missing_fields"] = missing

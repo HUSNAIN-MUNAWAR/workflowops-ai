@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from typing import Any
-from app.llm.mock_provider import MockLLMProvider
+from app.llm import get_configured_provider
+from app.llm.base import LLMProvider
 
 RISK_TERMS = ["penalty", "liquidated damages", "unlimited liability", "bank guarantee", "termination for convenience", "data residency"]
 
 
-def extract_requirements(text: str, provider: MockLLMProvider | None = None) -> dict[str, Any]:
-    provider = provider or MockLLMProvider()
+def extract_requirements(text: str, provider: LLMProvider | None = None) -> dict[str, Any]:
+    provider = provider or get_configured_provider()
     return provider.complete("rfp_requirement_extraction", text).data
 
 

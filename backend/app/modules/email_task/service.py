@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from app.llm.mock_provider import MockLLMProvider
+from app.llm import get_configured_provider
+from app.llm.base import LLMProvider
 
 
-def classify_email(email: dict[str, Any], provider: MockLLMProvider | None = None) -> dict[str, Any]:
-    provider = provider or MockLLMProvider()
+def classify_email(email: dict[str, Any], provider: LLMProvider | None = None) -> dict[str, Any]:
+    provider = provider or get_configured_provider()
     text = f"Subject: {email.get('subject','')}\nFrom: {email.get('sender','')}\n{email.get('body','')}"
     result = provider.complete("email_classification", text).data
     return result

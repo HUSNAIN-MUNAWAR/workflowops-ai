@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from collections import Counter
 from typing import Any
-from app.llm.mock_provider import MockLLMProvider
+from app.llm import get_configured_provider
+from app.llm.base import LLMProvider
 
 
-def classify_ticket(ticket: dict[str, Any], provider: MockLLMProvider | None = None) -> dict[str, Any]:
-    provider = provider or MockLLMProvider()
+def classify_ticket(ticket: dict[str, Any], provider: LLMProvider | None = None) -> dict[str, Any]:
+    provider = provider or get_configured_provider()
     text = f"{ticket.get('subject','')}\n{ticket.get('body','')}"
     llm = provider.complete("support_ticket_summarization", text).data
     issue_type = "billing" if "refund" in text.lower() or "payment" in text.lower() else "technical" if "bug" in text.lower() or "error" in text.lower() else "account" if "login" in text.lower() else "general"
