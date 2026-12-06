@@ -1,11 +1,13 @@
 from __future__ import annotations
 from dataclasses import dataclass
 
+
 @dataclass
 class DocumentClassification:
     document_type: str
     confidence: float
     reasons: list[str]
+
 
 KEYWORDS = {
     "invoice": ["invoice", "amount due", "tax", "due date", "vendor"],
@@ -16,6 +18,7 @@ KEYWORDS = {
     "support_attachment": ["ticket", "refund", "support", "customer", "vip", "outage"],
 }
 
+
 def classify_document(text: str) -> DocumentClassification:
     low = (text or "").lower()
     best = ("general_business_document", 0, [])
@@ -24,5 +27,13 @@ def classify_document(text: str) -> DocumentClassification:
         if len(hits) > best[1]:
             best = (doc_type, len(hits), hits)
     if best[1] == 0:
-        return DocumentClassification("general_business_document", 0.35, ["No strong business-document keyword match"])
-    return DocumentClassification(best[0], round(min(0.95, 0.45 + 0.1 * best[1]), 2), [f"Matched: {', '.join(best[2])}"])
+        return DocumentClassification(
+            "general_business_document",
+            0.35,
+            ["No strong business-document keyword match"],
+        )
+    return DocumentClassification(
+        best[0],
+        round(min(0.95, 0.45 + 0.1 * best[1]), 2),
+        [f"Matched: {', '.join(best[2])}"],
+    )

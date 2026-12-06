@@ -1,4 +1,8 @@
-from app.workflows.approvals import ApprovalRequest, decide_approval, should_request_approval
+from app.workflows.approvals import (
+    ApprovalRequest,
+    decide_approval,
+    should_request_approval,
+)
 
 
 def test_approval_required_for_sensitive_action():

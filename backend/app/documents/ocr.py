@@ -7,6 +7,7 @@ def ocr_image(path: str | Path) -> tuple[str, list[str]]:
     try:
         import cv2
         import pytesseract
+
         img = cv2.imread(str(path))
         if img is None:
             return "", ["Image could not be decoded"]

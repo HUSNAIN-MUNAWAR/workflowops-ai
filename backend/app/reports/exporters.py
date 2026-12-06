@@ -34,7 +34,10 @@ def export_html(title: str, data: dict[str, Any], path: str | Path) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     body = html.escape(json.dumps(data, indent=2, default=str))
-    p.write_text(f"<html><head><title>{html.escape(title)}</title></head><body><h1>{html.escape(title)}</h1><pre>{body}</pre></body></html>", encoding="utf-8")
+    p.write_text(
+        f"<html><head><title>{html.escape(title)}</title></head><body><h1>{html.escape(title)}</h1><pre>{body}</pre></body></html>",
+        encoding="utf-8",
+    )
     return p
 
 

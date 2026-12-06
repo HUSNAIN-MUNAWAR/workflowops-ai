@@ -6,6 +6,7 @@ from app.documents.classifier import classify_document
 from app.documents.extraction import extract_for_document_type
 from app.documents.parser import parse_document_path
 
+
 @dataclass
 class ProcessedDocument:
     filename: str
@@ -19,7 +20,9 @@ class ProcessedDocument:
     prompt_injection_findings: list[str]
 
 
-def process_document(path: str | Path, content_type: str | None = None) -> ProcessedDocument:
+def process_document(
+    path: str | Path, content_type: str | None = None
+) -> ProcessedDocument:
     parsed = parse_document_path(path, content_type)
     classification = classify_document(parsed.text)
     extracted = extract_for_document_type(parsed.text, classification.document_type)

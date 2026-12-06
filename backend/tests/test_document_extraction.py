@@ -8,4 +8,7 @@ def test_invoice_classification_and_extraction():
     fields = extract_key_values(text)
     assert c.document_type == "invoice"
     assert fields["invoice_number"] == "INV-22"
-    assert confidence_score(fields, ["invoice_number", "vendor", "total", "due_date"]) == 1.0
+    assert (
+        confidence_score(fields, ["invoice_number", "vendor", "total", "due_date"])
+        == 1.0
+    )

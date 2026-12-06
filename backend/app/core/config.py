@@ -2,13 +2,19 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pydantic import Field
+
 try:
     from pydantic_settings import BaseSettings
 except Exception:  # pragma: no cover - keeps deterministic core tests light
     from pydantic import BaseModel as BaseSettings
 
 DEFAULT_JWT_SECRET = "change-me-in-production"
-INSECURE_JWT_SECRETS = {DEFAULT_JWT_SECRET, "change-me-for-local-demo-only", "changeme", "demo"}
+INSECURE_JWT_SECRETS = {
+    DEFAULT_JWT_SECRET,
+    "change-me-for-local-demo-only",
+    "changeme",
+    "demo",
+}
 
 
 class Settings(BaseSettings):
@@ -38,7 +44,9 @@ class Settings(BaseSettings):
         if self.environment.lower() not in {"production", "prod"}:
             return
         if self.jwt_secret in INSECURE_JWT_SECRETS or len(self.jwt_secret) < 32:
-            raise ValueError("production requires a unique JWT secret of at least 32 characters.")
+            raise ValueError(
+                "production requires a unique JWT secret of at least 32 characters."
+            )
         if self.demo_mode:
             raise ValueError("production requires demo_mode=false.")
         if self.llm_provider.lower() == "mock":

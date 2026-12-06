@@ -20,7 +20,9 @@ class AuditEvent:
 class AuditLogger:
     events: list[AuditEvent] = field(default_factory=list)
 
-    def record(self, actor: str, action: str, target: str, **details: Any) -> AuditEvent:
+    def record(
+        self, actor: str, action: str, target: str, **details: Any
+    ) -> AuditEvent:
         event = AuditEvent(
             event_id=str(uuid4()),
             actor=actor,

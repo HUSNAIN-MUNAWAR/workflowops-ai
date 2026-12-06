@@ -28,7 +28,9 @@ def test_workflow_animation_uses_gated_real_run() -> None:
     assert manifest["model"]["deterministic"] is True
     assert manifest["workflow"]["gated_status"] == "waiting_approval"
     assert manifest["engine_outputs"]["connector_preview"]["output"]["dry_run"] is True
-    assert manifest["engine_outputs"]["connector_preview"]["output"]["executed"] is False
+    assert (
+        manifest["engine_outputs"]["connector_preview"]["output"]["executed"] is False
+    )
     assert len(manifest["events"]) == 8
     assert "waiting_approval" in reel
     assert "synthetic fixture" in reel.lower()

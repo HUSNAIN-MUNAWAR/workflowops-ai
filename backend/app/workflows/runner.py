@@ -12,6 +12,8 @@ def get_template(slug: str) -> WorkflowTemplate:
     raise KeyError(f"Template not found: {slug}")
 
 
-def run_template(slug: str, payload: dict, simulation_mode: bool = False) -> WorkflowRun:
+def run_template(
+    slug: str, payload: dict, simulation_mode: bool = False
+) -> WorkflowRun:
     engine = WorkflowEngine(AuditLogger(), simulation_mode=simulation_mode)
     return engine.run(get_template(slug), payload)

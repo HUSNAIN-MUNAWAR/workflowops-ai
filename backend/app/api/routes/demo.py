@@ -1,4 +1,5 @@
 from __future__ import annotations
+
 try:
     from fastapi import APIRouter
 except Exception:  # pragma: no cover
@@ -16,7 +17,10 @@ if APIRouter:
         data = build_demo_seed()
         return {
             "organization": data["organization"].__dict__,
-            "users": [{"email": u.email, "role": u.role, "full_name": u.full_name} for u in data["users"]],
+            "users": [
+                {"email": u.email, "role": u.role, "full_name": u.full_name}
+                for u in data["users"]
+            ],
             "templates": [t.__dict__ for t in data["templates"]],
         }
 

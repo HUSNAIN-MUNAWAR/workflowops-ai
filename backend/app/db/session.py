@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import get_settings
 from app.db.models import Base
 
+
 def _database_url() -> str:
     url = os.getenv("DATABASE_URL") or get_settings().database_url
     if url.startswith("postgres://"):
@@ -15,17 +16,24 @@ def _database_url() -> str:
         url = url.replace("postgresql://", "postgresql+psycopg://", 1)
     return url
 
+
 DATABASE_URL = _database_url()
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
-engine = create_engine(DATABASE_URL, echo=False, future=True, pool_pre_ping=True, connect_args=connect_args)
+engine = create_engine(
+    DATABASE_URL, echo=False, future=True, pool_pre_ping=True, connect_args=connect_args
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
+
 
 def init_db(drop_existing: bool = False) -> None:
     if DATABASE_URL.startswith("sqlite:///"):
-        Path(DATABASE_URL.replace("sqlite:///", "")).parent.mkdir(parents=True, exist_ok=True)
+        Path(DATABASE_URL.replace("sqlite:///", "")).parent.mkdir(
+            parents=True, exist_ok=True
+        )
     if drop_existing:
         Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
+
 
 def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()

@@ -12,7 +12,12 @@ def test_openai_provider_executes_openai_compatible_response(monkeypatch):
             return None
 
         def json(self):
-            return {"choices": [{"message": {"content": '{"decision":"approve","confidence":0.9}'}}], "usage": {"total_tokens": 4}}
+            return {
+                "choices": [
+                    {"message": {"content": '{"decision":"approve","confidence":0.9}'}}
+                ],
+                "usage": {"total_tokens": 4},
+            }
 
     class Client:
         def __enter__(self):
@@ -27,7 +32,9 @@ def test_openai_provider_executes_openai_compatible_response(monkeypatch):
             return Response()
 
     monkeypatch.setattr(httpx, "Client", lambda *args, **kwargs: Client())
-    result = OpenAIProvider("test-key", "http://provider.test").complete("policy", "approve", model="test-model")
+    result = OpenAIProvider("test-key", "http://provider.test").complete(
+        "policy", "approve", model="test-model"
+    )
     assert result.provider == "openai"
     assert result.data["decision"] == "approve"
     assert result.deterministic is False
@@ -53,7 +60,9 @@ def test_ollama_provider_executes_json_response(monkeypatch):
             return Response()
 
     monkeypatch.setattr(httpx, "Client", lambda *args, **kwargs: Client())
-    result = OllamaProvider("http://ollama.test").complete("recovery", "retry", model="tinyllama")
+    result = OllamaProvider("http://ollama.test").complete(
+        "recovery", "retry", model="tinyllama"
+    )
     assert result.provider == "ollama"
     assert result.data["status"] == "recovered"
     assert result.deterministic is False
