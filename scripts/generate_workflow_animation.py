@@ -45,21 +45,35 @@ def build_manifest() -> dict[str, object]:
 
     gated = run_template(
         "invoice_approval",
-        {"text": raw_text, "filename": source["filename"], "action_type": source["action_type"]},
+        {
+            "text": raw_text,
+            "filename": source["filename"],
+            "action_type": source["action_type"],
+        },
         simulation_mode=False,
     )
     preview = run_template(
         "invoice_approval",
-        {"text": raw_text, "filename": source["filename"], "action_type": source["action_type"]},
+        {
+            "text": raw_text,
+            "filename": source["filename"],
+            "action_type": source["action_type"],
+        },
         simulation_mode=True,
     )
     gated_results = [stable_node_result(result) for result in gated.node_results]
     preview_results = [stable_node_result(result) for result in preview.node_results]
     extract = next(result for result in gated_results if result["node_id"] == "extract")
-    validate = next(result for result in gated_results if result["node_id"] == "validate")
+    validate = next(
+        result for result in gated_results if result["node_id"] == "validate"
+    )
     risk = next(result for result in gated_results if result["node_id"] == "risk")
-    approval = next(result for result in gated_results if result["node_id"] == "approval")
-    connector = next(result for result in preview_results if result["node_id"] == "export")
+    approval = next(
+        result for result in gated_results if result["node_id"] == "approval"
+    )
+    connector = next(
+        result for result in preview_results if result["node_id"] == "export"
+    )
 
     return {
         "schema_version": "1.0",
@@ -291,7 +305,9 @@ def main() -> None:
     manifest = build_manifest()
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     REEL.parent.mkdir(parents=True, exist_ok=True)
-    MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    MANIFEST.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     REEL.write_text(reel_html(manifest), encoding="utf-8")
     print(f"wrote {MANIFEST.relative_to(ROOT)}")
     print(f"wrote {REEL.relative_to(ROOT)}")
