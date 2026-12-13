@@ -14,17 +14,19 @@ class OpenAIProvider(LLMProvider):
         api_key: str | None = None,
         base_url: str = "https://api.openai.com/v1",
         timeout_seconds: float = 60.0,
+        default_model: str | None = None,
     ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout_seconds = timeout_seconds
+        self.default_model = default_model or "gpt-4o-mini"
 
     def complete(self, task: str, prompt: str, **kwargs: Any) -> LLMResponse:
         if not self.api_key:
             raise RuntimeError(
                 "OPENAI_API_KEY is not configured. Use MockLLMProvider for local demo."
             )
-        model = str(kwargs.get("model") or "gpt-4o-mini")
+        model = str(kwargs.get("model") or self.default_model)
         payload = {
             "model": model,
             "messages": [

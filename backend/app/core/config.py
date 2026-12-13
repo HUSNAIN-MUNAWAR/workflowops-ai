@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(default=DEFAULT_JWT_SECRET)
     jwt_expire_minutes: int = 1440
     llm_provider: str = "mock"
+    llm_model: str | None = None
     openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
     auto_create_tables: bool = True
     local_sync_worker: bool = True
     max_upload_mb: int = 10
@@ -49,8 +51,24 @@ class Settings(BaseSettings):
             )
         if self.demo_mode:
             raise ValueError("production requires demo_mode=false.")
-        if self.llm_provider.lower() == "mock":
-            raise ValueError("production requires a configured non-mock llm_provider.")
+        provider = self.llm_provider.strip().lower()
+        if provider not in {"openai", "ollama"}:
+            raise ValueError(
+                "production requires llm_provider to be one of: openai, ollama."
+            )
+        if provider == "openai" and not (self.openai_api_key or "").strip():
+            raise ValueError(
+                "production requires OPENAI_API_KEY for the openai provider."
+            )
+        if provider == "ollama":
+            if not self.ollama_base_url.strip():
+                raise ValueError(
+                    "production requires OLLAMA_BASE_URL for the ollama provider."
+                )
+            if not (self.llm_model or "").strip():
+                raise ValueError(
+                    "production requires LLM_MODEL for the ollama provider."
+                )
         if not 1 <= self.jwt_expire_minutes <= 60:
             raise ValueError("production JWT expiry must be between 1 and 60 minutes.")
 

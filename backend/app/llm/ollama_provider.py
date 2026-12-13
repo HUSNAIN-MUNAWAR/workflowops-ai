@@ -10,13 +10,17 @@ class OllamaProvider(LLMProvider):
     name = "ollama"
 
     def __init__(
-        self, base_url: str = "http://localhost:11434", timeout_seconds: float = 120.0
+        self,
+        base_url: str = "http://localhost:11434",
+        timeout_seconds: float = 120.0,
+        default_model: str | None = None,
     ) -> None:
         self.base_url = base_url
         self.timeout_seconds = timeout_seconds
+        self.default_model = default_model or "llama3.1"
 
     def complete(self, task: str, prompt: str, **kwargs: Any) -> LLMResponse:
-        model = str(kwargs.get("model") or "llama3.1")
+        model = str(kwargs.get("model") or self.default_model)
         payload = {
             "model": model,
             "prompt": f"Return one valid JSON object.\nTask: {task}\n\n{prompt}",

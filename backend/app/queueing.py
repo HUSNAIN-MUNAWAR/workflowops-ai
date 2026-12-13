@@ -101,6 +101,10 @@ def retry_failed_job(db: Session, job_id: str) -> QueueJob:
         raise ValueError("Job not found")
     if job.status != "failed":
         raise ValueError("Only failed jobs can be retried")
+    if job.attempts >= max(1, job.max_attempts):
+        raise ValueError(
+            f"Job has reached max_attempts ({job.max_attempts}) and cannot be retried"
+        )
     job.status = "queued"
     job.last_error = None
     db.commit()

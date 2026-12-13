@@ -6,26 +6,39 @@ from app.llm.base import LLMProvider
 
 
 def get_provider(name: str = "mock", **kwargs):
-    if name == "mock":
+    provider_name = str(name).strip().lower()
+    if provider_name == "mock":
         return MockLLMProvider()
-    if name == "openai":
+    if provider_name == "openai":
         return OpenAIProvider(
             api_key=kwargs.get("api_key"),
             base_url=kwargs.get("base_url", "https://api.openai.com/v1"),
             timeout_seconds=float(kwargs.get("timeout_seconds", 60.0)),
+            default_model=kwargs.get("model"),
         )
-    if name == "ollama":
+    if provider_name == "ollama":
         return OllamaProvider(
             base_url=kwargs.get("base_url", "http://localhost:11434"),
             timeout_seconds=float(kwargs.get("timeout_seconds", 120.0)),
+            default_model=kwargs.get("model"),
         )
-    raise ValueError(f"Unknown provider: {name}")
+    raise ValueError(f"Unknown provider: {provider_name}")
 
 
 def get_configured_provider() -> LLMProvider:
     settings = get_settings()
-    return get_provider(
-        settings.llm_provider,
-        api_key=settings.openai_api_key,
-        base_url=settings.ollama_base_url,
-    )
+    provider_name = settings.llm_provider.strip().lower()
+    if provider_name == "openai":
+        return get_provider(
+            provider_name,
+            api_key=settings.openai_api_key,
+            base_url=settings.openai_base_url,
+            model=settings.llm_model,
+        )
+    if provider_name == "ollama":
+        return get_provider(
+            provider_name,
+            base_url=settings.ollama_base_url,
+            model=settings.llm_model,
+        )
+    return get_provider(provider_name)

@@ -55,12 +55,28 @@ def validate_dag(definition: dict[str, Any]) -> list[str]:
     for node in nodes:
         if not node.get("node_id") or not node.get("node_type"):
             errors.append("Each node requires node_id and node_type.")
-        if node.get("node_type") == "connector_action" and not node.get(
-            "config", {}
-        ).get("connector_id"):
-            errors.append(
-                f"Connector node {node.get('node_id')} is missing config.connector_id."
-            )
+        if node.get("node_type") == "connector_action":
+            config = node.get("config", {})
+            connector_id = config.get("connector_id")
+            if not connector_id:
+                errors.append(
+                    f"Connector node {node.get('node_id')} is missing config.connector_id."
+                )
+                continue
+            from app.connectors.registry import get_connector
+
+            try:
+                connector = get_connector(connector_id)
+            except KeyError:
+                errors.append(
+                    f"Connector node {node.get('node_id')} references unknown connector: {connector_id}."
+                )
+                continue
+            action = config.get("action")
+            if not action or action not in connector.actions:
+                errors.append(
+                    f"Connector node {node.get('node_id')} references unsupported action: {action or '<missing>'}."
+                )
     return errors
 
 
@@ -223,16 +239,26 @@ class PersistedDAGScheduler:
         run = approval.workflow_run
         if not run:
             return None
+        approval_node_id = (approval.payload or {}).get("node_id")
+        waiting_steps = [
+            step
+            for step in run.steps
+            if step.status == "waiting_for_approval"
+            and (not approval_node_id or step.node_id == approval_node_id)
+        ]
         if approved:
-            for step in run.steps:
-                if step.status == "waiting_for_approval":
+            for step in waiting_steps:
+                step.output_snapshot = {
+                    **(step.output_snapshot or {}),
+                    "approval_status": "approved",
+                    "decision_reason": reason,
+                }
+                if step.node_type == "connector_action":
+                    step.status = "pending"
+                    step.error_message = None
+                else:
                     step.status = "succeeded"
-                    step.output_snapshot = {
-                        **(step.output_snapshot or {}),
-                        "approval_status": "approved",
-                        "decision_reason": reason,
-                    }
-                    step.duration_ms = max(step.duration_ms, 1)
+                step.duration_ms = max(step.duration_ms, 1)
             run.logs = (run.logs or []) + [
                 {
                     "event": "approval_approved",
@@ -243,10 +269,9 @@ class PersistedDAGScheduler:
             self.db.commit()
             self.db.refresh(run)
             return self.run_until_blocked(run)
-        for step in run.steps:
-            if step.status == "waiting_for_approval":
-                step.status = "failed"
-                step.error_message = "Approval rejected: " + reason
+        for step in waiting_steps:
+            step.status = "failed"
+            step.error_message = "Approval rejected: " + reason
         run.status = "failed"
         run.failed_reason = "Approval rejected: " + reason
         run.completed_at = _now()
@@ -344,7 +369,7 @@ class PersistedDAGScheduler:
             },
         )
         try:
-            output, status = self._node_logic(run, node, context)
+            output, status = self._node_logic(run, step, node, context)
             step.output_snapshot = output
             step.status = status
             if status == "waiting_for_approval":
@@ -392,7 +417,7 @@ class PersistedDAGScheduler:
         ]
         return step.status
 
-    def _node_logic(self, run, node, context):
+    def _node_logic(self, run, step, node, context):
         t = node.get("node_type")
         payload = context.get("input", {})
         text = (
@@ -548,7 +573,36 @@ class PersistedDAGScheduler:
             cfg = node.get("config", {})
             connector_id = cfg.get("connector_id", "file_demo")
             action = cfg.get("action", "write_file")
-            result = get_connector(connector_id).execute(
+            connector = get_connector(connector_id)
+            action_schema = connector.actions.get(action)
+            if action_schema is None:
+                raise ValueError(
+                    f"Unsupported connector action: {connector_id}/{action}"
+                )
+            approval_required = bool(
+                cfg.get("approval_required", False)
+                or action_schema.approval_required
+                or action_schema.high_risk
+            )
+            approved_in_context = any(
+                isinstance(value, dict) and value.get("approval_status") == "approved"
+                for value in context.values()
+            )
+            approved_for_step = (step.output_snapshot or {}).get(
+                "approval_status"
+            ) == "approved"
+            if (
+                approval_required
+                and not run.simulation_mode
+                and not (approved_in_context or approved_for_step)
+            ):
+                return {
+                    "approval_required": True,
+                    "connector_id": connector_id,
+                    "action": action,
+                    "reason": "Connector action requires human approval before execution.",
+                }, "waiting_for_approval"
+            result = connector.execute(
                 self.db,
                 self.organization_id,
                 action,
