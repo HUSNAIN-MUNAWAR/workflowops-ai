@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.logging import configure_logging
-from app.db.session import SessionLocal, has_tables, init_db
+from app.db.session import SessionLocal, has_tables, init_db, sqlite_startup_lock
 from app.db.seed import seed_database
 from app.api.routes import (
     approvals,
@@ -32,15 +32,16 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    if settings.auto_create_tables or (
-        settings.environment in {"test", "local"} and not has_tables()
-    ):
-        init_db(drop_existing=False)
-        db = SessionLocal()
-        try:
-            seed_database(db, reset=False)
-        finally:
-            db.close()
+    with sqlite_startup_lock():
+        if settings.auto_create_tables or (
+            settings.environment in {"test", "local"} and not has_tables()
+        ):
+            init_db(drop_existing=False)
+            db = SessionLocal()
+            try:
+                seed_database(db, reset=False)
+            finally:
+                db.close()
     yield
 
 
