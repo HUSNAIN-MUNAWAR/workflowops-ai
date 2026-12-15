@@ -8,17 +8,34 @@ import { apiFetch } from '@/lib/api'
 export default function Approvals() {
   const [items, setItems] = useState<any[]>([])
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [decidingId, setDecidingId] = useState<string | null>(null)
 
-  const load = () => apiFetch<any[]>('/approvals').then(setItems).catch((fetchError) => setError(fetchError.message || 'Could not load approvals'))
+  const load = async () => {
+    setError('')
+    setLoading(true)
+    try {
+      setItems(await apiFetch<any[]>('/approvals'))
+    } catch (fetchError: any) {
+      setItems([])
+      setError(fetchError.message || 'Could not load approvals')
+    } finally {
+      setLoading(false)
+    }
+  }
   useEffect(() => { load() }, [])
 
   async function decide(id: string, action: string) {
+    if (decidingId) return
     setError('')
+    setDecidingId(id)
     try {
       await apiFetch(`/approvals/${id}/${action}`, { method: 'POST', body: JSON.stringify({ reason: `${action} from connected frontend demo` }) })
       await load()
     } catch (decisionError: any) {
       setError(decisionError.message || 'Decision failed')
+    } finally {
+      setDecidingId(null)
     }
   }
 
@@ -50,7 +67,8 @@ export default function Approvals() {
 
     <div className="mt-8 grid gap-6 xl:grid-cols-[1.28fr_0.72fr]">
       <section>
-        {!items.length && !error ? <EmptyState title="No approvals" caption="Start a high-risk workflow to create an approval request." /> : null}
+        {loading ? <div role="status" aria-live="polite" className="surface-panel rounded-[30px] p-8 text-center text-sm text-slate-500">Loading approval queue…</div> : null}
+        {!loading && !items.length && !error ? <EmptyState title="No approvals" caption="Start a high-risk workflow to create an approval request." /> : null}
         <div className="space-y-4">
           {items.map((approval) => <div key={approval.id} className="surface-panel-strong rounded-[32px] p-5 lg:p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -67,9 +85,9 @@ export default function Approvals() {
             </div>
 
             {approval.status === 'pending' ? <div className="mt-5 flex flex-wrap gap-3">
-              <button onClick={() => decide(approval.id, 'approve')} className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(5,150,105,0.18)] transition hover:translate-y-[-1px]">Approve</button>
-              <button onClick={() => decide(approval.id, 'reject')} className="rounded-2xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(220,38,38,0.18)] transition hover:translate-y-[-1px]">Reject</button>
-              <button onClick={() => decide(approval.id, 'request-changes')} className="rounded-2xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(245,158,11,0.18)] transition hover:translate-y-[-1px]">Request Changes</button>
+              <button disabled={Boolean(decidingId)} aria-busy={decidingId === approval.id} onClick={() => decide(approval.id, 'approve')} className="rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(5,150,105,0.18)] transition hover:translate-y-[-1px] disabled:cursor-wait disabled:opacity-60">{decidingId === approval.id ? 'Saving…' : 'Approve'}</button>
+              <button disabled={Boolean(decidingId)} onClick={() => decide(approval.id, 'reject')} className="rounded-2xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(220,38,38,0.18)] transition hover:translate-y-[-1px] disabled:cursor-wait disabled:opacity-60">Reject</button>
+              <button disabled={Boolean(decidingId)} onClick={() => decide(approval.id, 'request-changes')} className="rounded-2xl bg-amber-500 px-4 py-3 text-sm font-semibold text-white shadow-[0_18px_40px_rgba(245,158,11,0.18)] transition hover:translate-y-[-1px] disabled:cursor-wait disabled:opacity-60">Request Changes</button>
             </div> : null}
           </div>)}
         </div>
