@@ -80,6 +80,11 @@ def _get(db, user, approval_id):
 
 def _decide(db, user, request, approval_id, status, reason):
     row = _get(db, user, approval_id)
+    if row.status != "pending":
+        raise HTTPException(
+            status_code=409,
+            detail=f"Approval is already {row.status}; pending requests only can be decided.",
+        )
     row.status = status
     row.decision_by = user.email
     row.decision_reason = reason

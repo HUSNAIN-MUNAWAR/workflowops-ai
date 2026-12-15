@@ -76,6 +76,30 @@ def test_viewer_cannot_approve_and_denied_action_is_audited():
     )
 
 
+def test_terminal_approval_cannot_be_decided_again():
+    client, admin, reviewer, _viewer = _client_and_tokens()
+    approvals = client.get("/approvals", headers=reviewer).json()
+    pending = next(item for item in approvals if item["status"] == "pending")
+
+    approved = client.post(
+        f"/approvals/{pending['id']}/approve",
+        headers=reviewer,
+        json={"reason": "First review completed"},
+    )
+    assert approved.status_code == 200, approved.text
+
+    duplicate = client.post(
+        f"/approvals/{pending['id']}/reject",
+        headers=admin,
+        json={"reason": "Must not overwrite the first decision"},
+    )
+    assert duplicate.status_code == 409, duplicate.text
+    assert "already approved" in duplicate.json()["detail"]
+    current = client.get(f"/approvals/{pending['id']}", headers=admin)
+    assert current.status_code == 200, current.text
+    assert current.json()["status"] == "approved"
+
+
 def test_health_ready_metrics():
     client, admin, *_ = _client_and_tokens()
     assert client.get("/health").json()["status"] == "ok"
